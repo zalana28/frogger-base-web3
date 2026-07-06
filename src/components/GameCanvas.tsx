@@ -7,7 +7,7 @@ import { CANVAS_WIDTH, CANVAS_HEIGHT } from '../lib/sprites.js';
  *
  * Props:
  *   playing  {boolean} — true when the game should be running
- *   onScoreChange(score: number, level: number)
+ *   onScoreChange(score: number, level: number, lives: number)
  *   onGameOver(score: number, level: number)
  */
 export default function GameCanvas({
@@ -16,21 +16,21 @@ export default function GameCanvas({
   onGameOver,
 }: {
   playing: boolean;
-  onScoreChange?: (score: number, level: number) => void;
+  onScoreChange?: (score: number, level: number, lives: number) => void;
   onGameOver?: (score: number, level: number) => void;
 }) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const engineRef = useRef<ReturnType<typeof createEngine> | null>(null);
-  const [, setHud] = useState({ score: 0, level: 1 });
+  const [, setHud] = useState({ score: 0, level: 1, lives: 3 });
 
   // Create engine once
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas || engineRef.current) return;
     engineRef.current = createEngine(canvas, {
-      onScoreChange: (score, level) => {
-        setHud({ score, level });
-        onScoreChange?.(score, level);
+      onScoreChange: (score, level, lives) => {
+        setHud({ score, level, lives });
+        onScoreChange?.(score, level, lives);
       },
       onGameOver: (score, level) => {
         onGameOver?.(score, level);

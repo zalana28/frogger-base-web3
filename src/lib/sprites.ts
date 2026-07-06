@@ -8,6 +8,8 @@ export const GOAL_LINE = 42;
 export const START_Y = CANVAS_HEIGHT - PLAYER_SIZE - 14;
 export const ROAD_TOP = 112;
 export const ROAD_HEIGHT = 248;
+export const WATER_TOP = 80;
+export const WATER_HEIGHT = 26;
 
 export const CAR_COLORS = ['#e63946', '#f4a261', '#3a86ff', '#8338ec', '#ffbe0b'];
 
@@ -216,13 +218,23 @@ function carPaletteWithHL(color: string): string[] {
 /** Create cars for a given difficulty level. */
 export function createCars(difficulty = 1): Car[] {
   const speedBoost = 1 + difficulty * 0.08;
-  return [
-    { x: 16, y: 122, width: 58, height: 22, speed: 1.4 * speedBoost, color: CAR_COLORS[0], wheelColor: '#111', direction: 1 },
-    { x: 284, y: 170, width: 54, height: 24, speed: -1.8 * speedBoost, color: CAR_COLORS[1], wheelColor: '#111', direction: -1 },
-    { x: 152, y: 218, width: 62, height: 22, speed: 2.2 * speedBoost, color: CAR_COLORS[2], wheelColor: '#111', direction: 1 },
-    { x: 38, y: 266, width: 56, height: 24, speed: -2.1 * speedBoost, color: CAR_COLORS[3], wheelColor: '#111', direction: -1 },
-    { x: 208, y: 314, width: 60, height: 22, speed: 2.6 * speedBoost, color: CAR_COLORS[4], wheelColor: '#111', direction: 1 },
+  const lanes = [
+    { y: 122, height: 22, dir: 1, width: 58, baseSpeed: 1.4, colorIdx: 0 },
+    { y: 170, height: 24, dir: -1, width: 54, baseSpeed: 1.8, colorIdx: 1 },
+    { y: 218, height: 22, dir: 1, width: 62, baseSpeed: 2.2, colorIdx: 2 },
+    { y: 266, height: 24, dir: -1, width: 56, baseSpeed: 2.1, colorIdx: 3 },
+    { y: 314, height: 22, dir: 1, width: 60, baseSpeed: 2.6, colorIdx: 4 },
   ];
+  return lanes.map((lane) => ({
+    x: Math.random() * (CANVAS_WIDTH - lane.width),
+    y: lane.y,
+    width: lane.width,
+    height: lane.height,
+    speed: lane.baseSpeed * speedBoost * lane.dir,
+    color: CAR_COLORS[lane.colorIdx],
+    wheelColor: '#111',
+    direction: lane.dir as 1 | -1,
+  }));
 }
 
 /** Create the initial frog at the starting position. */

@@ -48,8 +48,7 @@ export default function GameOverOverlay({
     chainId: base.id,
   });
 
-  // Pre-flight: is there an unconsumed game session onchain? submitScore()
-  // requires activeGameStartedAt[player] > 0, else it reverts "No active game".
+  // Pre-flight: is there an unconsumed game session onchain?
   const { data: activeGame, isLoading: activeGameLoading } = useReadContract({
     address: FROGGER_LEADERBOARD_ADDRESS,
     abi: FROGGER_ABI,
@@ -61,23 +60,21 @@ export default function GameOverOverlay({
 
   const hasActiveGame = activeGame === true;
   const txBusy = txStatus === 'pending' || txStatus === 'confirming';
-  // Submit is only safe when connected, the pre-flight read has resolved, and an
-  // active game session exists. Otherwise it would revert in gas simulation and
-  // the wallet would surface a misleading "insufficient funds" message.
   const canSubmit = isConnected && hasActiveGame && !txBusy;
 
+  // Derive player name from wallet address (0xABC...XYZ format)
+  const playerName = address ? address.slice(0, 6) + '...' + address.slice(-4) : 'Player';
+
   const handleSubmit = useCallback(() => {
-    if (!canSubmit) return; // guard against stale taps while unsafe
+    if (!canSubmit) return;
     setStatus('Submitting score...');
-    // submitScore(string name, uint32 score, uint16 level) — builder code suffix attached via the hook
-    send('submitScore', ['Player', BigInt(score), level], {
+    // submitScore(string name, uint32 score, uint16 level) — use wallet-derived name
+    send('submitScore', [playerName, BigInt(score), level], {
       value: submitFee ?? BigInt(0),
     });
-  }, [score, level, send, submitFee, canSubmit]);
+  }, [score, level, send, submitFee, canSubmit, playerName]);
 
-  // Translate raw wagmi/viem errors into user-friendly status lines. A reverted
-  // submitScore is reported by smart wallets as "insufficient funds / error
-  // generating transaction" — we surface the real cause instead.
+  // Translate raw wagmi/viem errors into user-friendly status lines.
   const friendlyError = useCallback((err: unknown): string => {
     const msg = (err && (err as { shortMessage?: string; message?: string }).shortMessage) ||
       (err && (err as { message?: string }).message) || '';
@@ -93,7 +90,6 @@ export default function GameOverOverlay({
     return String(msg) || 'Transaction failed. Try again.';
   }, []);
 
-  // React to tx states inside an effect to avoid setState-during-render warnings.
   useEffect(() => {
     if (txStatus === 'error') {
       setStatus('⚠ ' + friendlyError(error));
@@ -109,14 +105,13 @@ export default function GameOverOverlay({
       else if (!hasActiveGame) {
         setStatus('⚠ No active game session. Play again to submit a new score.');
       } else if (txStatus === 'idle') setStatus('');
-      // else: keep the tx-driven status line
     }
   }, [isConnected, hasActiveGame, activeGameLoading, txBusy, txStatus]);
 
   // Save locally on mount
   useEffect(() => {
-    saveLocalScore('Player', score, level);
-  }, [score, level]);
+    saveLocalScore(playerName, score, level);
+  }, [score, level, playerName]);
 
   // Share
   async function handleShare() {
@@ -128,7 +123,6 @@ export default function GameOverOverlay({
     }
   }
 
-  // Explain why the submit button is disabled, for the aria-label.
   const submitDisabledReason = useMemo(() => {
     if (!isConnected) return 'Wallet not connected';
     if (activeGameLoading) return 'Checking game session';
@@ -142,6 +136,7 @@ export default function GameOverOverlay({
       <div className="panel" role="dialog" aria-modal="true">
         <h1>GAME OVER</h1>
         <h2>SCORE: {score} · LVL: {level}</h2>
+        <p className="player-name">{playerName}</p>
         <p id="submitStatus" className="small">{status}</p>
         <button
           onClick={handleSubmit}

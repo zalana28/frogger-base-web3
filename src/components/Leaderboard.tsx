@@ -16,6 +16,7 @@ type ScoreEntry = {
 
 /**
  * Leaderboard overlay — shows onchain top scores with fallback to local scores.
+ * Shows wallet address for verification.
  */
 export default function Leaderboard({
   onClose,
@@ -23,7 +24,7 @@ export default function Leaderboard({
   onClose: () => void;
 }) {
   // Onchain leaderboard read
-  const { data: topScores } = useReadContract({
+  const { data: topScores, error } = useReadContract({
     address: FROGGER_LEADERBOARD_ADDRESS,
     abi: FROGGER_ABI,
     functionName: 'getTopScores',
@@ -31,7 +32,7 @@ export default function Leaderboard({
     query: {
       staleTime: 60_000, // 1 min cache
     },
-  }) as { data: ScoreEntry[] | undefined };
+  }) as { data: ScoreEntry[] | undefined; error: Error | null };
 
   // Local leaderboard
   const localLB = useMemo(() => loadLocalLB(), []);
@@ -44,7 +45,8 @@ export default function Leaderboard({
       );
       return valid
         .map((e) => ({
-          name: e.name || e.player.slice(0, 8) + '...',
+          player: e.player,
+          name: e.name || e.player.slice(0, 6) + '...' + e.player.slice(-4),
           score: Number(e.score),
           level: e.level,
         }))
@@ -53,13 +55,17 @@ export default function Leaderboard({
     return localLB;
   }, [topScores, localLB]);
 
-  const source = topScores ? 'Onchain + Local' : 'Local scores';
+  const source = topScores ? 'Onchain' : 'Local scores';
 
   return (
     <div className="overlay" data-overlay>
       <div className="panel" role="dialog" aria-modal="true">
-        <h1>LEADERBOARD</h1>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '0.5rem' }}>
+          <button className="back-btn" onClick={onClose} aria-label="Back">←</button>
+          <h1>LEADERBOARD</h1>
+        </div>
         <h2>🐸 TOP FROGGERS 🐸</h2>
+        {error && <p className="small error">⚠ Failed to load onchain scores</p>}
         <ol className="leaderboard" id="lbList">
           {entries.length === 0 ? (
             <li className="small">No scores yet — be the first!</li>
@@ -68,7 +74,7 @@ export default function Leaderboard({
               <li key={i}>
                 <span>
                   <span className="rank">#{i + 1}</span>{' '}
-                  {escapeHtml(row.name)}
+                  <span className="lb-name">{escapeHtml(row.name)}</span>
                   {row.level != null && <span className="level"> L{row.level}</span>}
                 </span>
                 <span className="score">{row.score}</span>

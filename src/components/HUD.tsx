@@ -1,19 +1,20 @@
 /**
- * HUD overlay showing SCORE, LEVEL, and BEST.
+ * HUD overlay showing SCORE, LEVEL, LIVES, and BEST.
  * Shown during gameplay, hidden otherwise.
  */
 export default function HUD({
   score = 0,
   level = 1,
-  best = 0,
+  lives = 3,
   visible = true,
 }: {
   score?: number;
   level?: number;
-  best?: number;
+  lives?: number;
   visible?: boolean;
 }) {
   if (!visible) return null;
+  const hearts = '♥'.repeat(Math.max(0, lives)) + '♡'.repeat(Math.max(0, 3 - lives));
   return (
     <div className="hud">
       <div className="hud-block">
@@ -24,9 +25,9 @@ export default function HUD({
         <span className="label">LEVEL</span>
         <span className="val">{level}</span>
       </div>
-      <div className="hud-block" style={{ textAlign: 'right' }}>
-        <span className="label">BEST</span>
-        <span className="val">{best}</span>
+      <div className="hud-block" style={{ textAlign: 'center' }}>
+        <span className="label">LIVES</span>
+        <span className="val hearts">{hearts}</span>
       </div>
     </div>
   );
