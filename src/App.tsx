@@ -125,6 +125,17 @@ export default function App() {
 
   return (
     <>
+      {/* Ambient background effects */}
+      <div className="ambient-grid" />
+      <div className="vignette" />
+      <div className="floating-blocks">
+        <div className="float-block cyan" />
+        <div className="float-block blue" />
+        <div className="float-block green" />
+        <div className="float-block purple" />
+        <div className="float-block tiny" />
+      </div>
+
       {/* CRT overlay effect */}
       {crtEnabled && <div className="crt-overlay" />}
 

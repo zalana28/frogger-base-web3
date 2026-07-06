@@ -30,3 +30,4 @@ pnpm-debug.log*
 # Foundry (contract artifacts)
 cache/
 out/
+.vercel
