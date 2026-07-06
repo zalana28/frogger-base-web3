@@ -46,7 +46,7 @@ export default function Leaderboard({
       return valid
         .map((e) => ({
           player: e.player,
-          name: e.name || e.player.slice(0, 6) + '...' + e.player.slice(-4),
+          name: e.name || e.player.slice(2, 6) + '..' + e.player.slice(-4),
           score: Number(e.score),
           level: e.level,
         }))
@@ -75,6 +75,11 @@ export default function Leaderboard({
                 <span>
                   <span className="rank">#{i + 1}</span>{' '}
                   <span className="lb-name">{escapeHtml(row.name)}</span>
+                  {row.player && (
+                    <span className="lb-addr" title={row.player}>
+                      {' '}{row.player.slice(2, 6)}..{row.player.slice(-4)}
+                    </span>
+                  )}
                   {row.level != null && <span className="level"> L{row.level}</span>}
                 </span>
                 <span className="score">{row.score}</span>

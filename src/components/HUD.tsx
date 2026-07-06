@@ -6,11 +6,13 @@ export default function HUD({
   score = 0,
   level = 1,
   lives = 3,
+  highScore = 0,
   visible = true,
 }: {
   score?: number;
   level?: number;
   lives?: number;
+  highScore?: number;
   visible?: boolean;
 }) {
   if (!visible) return null;
@@ -28,6 +30,10 @@ export default function HUD({
       <div className="hud-block" style={{ textAlign: 'center' }}>
         <span className="label">LIVES</span>
         <span className="val hearts">{hearts}</span>
+      </div>
+      <div className="hud-block" style={{ textAlign: 'center' }}>
+        <span className="label">BEST</span>
+        <span className="val" style={{ color: 'var(--base-cyan)' }}>{highScore}</span>
       </div>
     </div>
   );

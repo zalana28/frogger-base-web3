@@ -60,7 +60,7 @@ export default function GameOverOverlay({
 
   const hasActiveGame = activeGame === true;
   const txBusy = txStatus === 'pending' || txStatus === 'confirming';
-  const canSubmit = isConnected && hasActiveGame && !txBusy;
+  const canSubmit = isConnected && hasActiveGame && !txBusy && txStatus !== 'success';
 
   // Derive player name from wallet address — must be ≤ 12 chars (contract MAX_NAME_LEN)
   // Format: "ABC1..2D3F" (no 0x prefix, 4+..+4 = 11 chars) or shorter for small addresses

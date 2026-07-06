@@ -115,7 +115,7 @@ export default function WalletGate({
   function handleEnterGame() {
     // recordPlay() — ERC-8021 builder code suffix attached via the hook
     send('recordPlay', [], {
-      value: playFee ?? BigInt(0),
+      value: (playFee as bigint) ?? BigInt(0),
     });
   }
 
@@ -152,23 +152,27 @@ export default function WalletGate({
         >
           <div className="wallet-modal">
             <h3>🐸 CONNECT WALLET</h3>
-            {connectors.map((c) => (
-              <button
-                key={c.id}
-                className="connector-btn"
-                onClick={() => handleConnect(c.id)}
-                disabled={isConnectPending || isConnecting}
-              >
-                <span className="connector-icon">
-                  {getConnectorIcon(c.name, c.id)}
-                </span>
-                <span style={{ flex: 1, textAlign: 'left' }}>
-                  {isConnectPending || isConnecting
-                    ? '⏳ Connecting...'
-                    : c.name}
-                </span>
-              </button>
-            ))}
+            {connectors.length === 0 ? (
+              <p className="small" style={{ color: 'var(--warning)' }}>No wallets detected. Install MetaMask or Coinbase Wallet.</p>
+            ) : (
+              connectors.map((c) => (
+                <button
+                  key={c.id}
+                  className="connector-btn"
+                  onClick={() => handleConnect(c.id)}
+                  disabled={isConnectPending || isConnecting}
+                >
+                  <span className="connector-icon">
+                    {getConnectorIcon(c.name, c.id)}
+                  </span>
+                  <span style={{ flex: 1, textAlign: 'left' }}>
+                    {isConnectPending || isConnecting
+                      ? '⏳ Connecting...'
+                      : c.name}
+                  </span>
+                </button>
+              ))
+            )}
             <button
               className="close-btn"
               onClick={() => setShowModal(false)}

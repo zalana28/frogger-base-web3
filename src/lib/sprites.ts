@@ -31,6 +31,8 @@ export type Frog = {
   y: number;
   targetX: number;
   targetY: number;
+  startX: number;
+  startY: number;
   hopTimer: number;
   hopDuration: number;
   facing: 'up' | 'down' | 'left' | 'right';
@@ -245,6 +247,8 @@ export function createInitialFrog(): Frog {
     y: START_Y,
     targetX: startX,
     targetY: START_Y,
+    startX: startX,
+    startY: START_Y,
     hopTimer: 0,
     hopDuration: 130,
     facing: 'up',
@@ -344,7 +348,7 @@ export function spawnSparkles(
   }
 }
 
-/** Update particles — move, decay, remove dead ones. */
+/** Update particles — move, decay, remove dead ones (swap-with-last for O(1) removal). */
 export function updateParticles(particles: Particle[], delta: number) {
   for (let i = particles.length - 1; i >= 0; i--) {
     const p = particles[i];
@@ -352,9 +356,52 @@ export function updateParticles(particles: Particle[], delta: number) {
     p.y += p.vy * (delta / 16.67);
     p.life -= delta;
     if (p.life <= 0) {
-      particles.splice(i, 1);
+      // Swap with last element, then pop — O(1) instead of splice O(n)
+      particles[i] = particles[particles.length - 1];
+      particles.pop();
     }
   }
+}
+
+// ---- Pre-rendered glow caches (avoid createRadialGradient per frame) ----
+
+let _fireflyCache: HTMLCanvasElement | null = null;
+function getFireflyCache(): HTMLCanvasElement {
+  if (_fireflyCache) return _fireflyCache;
+  const c = document.createElement('canvas');
+  c.width = 14; c.height = 14;
+  const ctx = c.getContext('2d')!;
+  const glow = ctx.createRadialGradient(7, 7, 0, 7, 7, 7);
+  glow.addColorStop(0, 'rgba(253,224,71,0.8)');
+  glow.addColorStop(0.5, 'rgba(253,224,71,0.3)');
+  glow.addColorStop(1, 'rgba(253,224,71,0)');
+  ctx.fillStyle = glow;
+  ctx.fillRect(0, 0, 14, 14);
+  // Core dot
+  ctx.fillStyle = 'rgba(255,255,220,1)';
+  ctx.fillRect(6, 6, 2, 2);
+  _fireflyCache = c;
+  return c;
+}
+
+let _frogGlowCache: HTMLCanvasElement | null = null;
+function getFrogGlowCache(): HTMLCanvasElement {
+  if (_frogGlowCache) return _frogGlowCache;
+  const size = 44; // baseRadius*2 + margin
+  const c = document.createElement('canvas');
+  c.width = size; c.height = size;
+  const ctx = c.getContext('2d')!;
+  const cx = size / 2, cy = size / 2;
+  const glow = ctx.createRadialGradient(cx, cy, 0, cx, cy, 22);
+  glow.addColorStop(0, 'rgba(34,197,94,0.18)');
+  glow.addColorStop(0.6, 'rgba(34,197,94,0.06)');
+  glow.addColorStop(1, 'rgba(34,197,94,0)');
+  ctx.fillStyle = glow;
+  ctx.beginPath();
+  ctx.arc(cx, cy, 22, 0, Math.PI * 2);
+  ctx.fill();
+  _frogGlowCache = c;
+  return c;
 }
 
 // ---- Draw Functions ----
@@ -462,7 +509,7 @@ export function drawLilyPad(
   ctx.restore();
 }
 
-/** Draw a firefly. */
+/** Draw a firefly using pre-rendered glow cache. */
 export function drawFirefly(
   ctx: CanvasRenderingContext2D,
   fly: Firefly,
@@ -471,16 +518,10 @@ export function drawFirefly(
   const brightness = (Math.sin(time / 400 + fly.phase) + 1) / 2;
   if (brightness < 0.1) return;
 
-  const glow = ctx.createRadialGradient(fly.x, fly.y, 0, fly.x, fly.y, 6);
-  glow.addColorStop(0, `rgba(253,224,71,${brightness * 0.8})`);
-  glow.addColorStop(0.5, `rgba(253,224,71,${brightness * 0.3})`);
-  glow.addColorStop(1, 'rgba(253,224,71,0)');
-  ctx.fillStyle = glow;
-  ctx.fillRect(fly.x - 6, fly.y - 6, 12, 12);
-
-  // Core dot
-  ctx.fillStyle = `rgba(255,255,220,${brightness})`;
-  ctx.fillRect(fly.x - 1, fly.y - 1, 2, 2);
+  const cache = getFireflyCache();
+  ctx.globalAlpha = brightness;
+  ctx.drawImage(cache, Math.round(fly.x - 7), Math.round(fly.y - 7));
+  ctx.globalAlpha = 1;
 }
 
 /** Draw particles on canvas. */
@@ -496,23 +537,17 @@ export function drawParticles(ctx: CanvasRenderingContext2D, particles: Particle
   ctx.globalAlpha = 1;
 }
 
-/** Draw frog glow/aura around the frog. */
+/** Draw frog glow/aura using pre-rendered cache. */
 export function drawFrogGlow(
   ctx: CanvasRenderingContext2D,
   frog: Frog,
-  time: number,
+  _time: number,
 ) {
   const cx = frog.x + PLAYER_SIZE / 2;
   const cy = frog.y + PLAYER_SIZE / 2;
-  const baseRadius = 18;
-  const pulseRadius = baseRadius + Math.sin(time / 200) * 4;
-
-  const glow = ctx.createRadialGradient(cx, cy, 0, cx, cy, pulseRadius);
-  glow.addColorStop(0, 'rgba(34,197,94,0.18)');
-  glow.addColorStop(0.6, 'rgba(34,197,94,0.06)');
-  glow.addColorStop(1, 'rgba(34,197,94,0)');
-  ctx.fillStyle = glow;
-  ctx.beginPath();
-  ctx.arc(cx, cy, pulseRadius, 0, Math.PI * 2);
-  ctx.fill();
+  const cache = getFrogGlowCache();
+  // Scale from 0.8 to 1.2 based on time for pulse effect
+  const scale = 1 + Math.sin(_time / 200) * 0.1;
+  const size = 44 * scale;
+  ctx.drawImage(cache, cx - size / 2, cy - size / 2, size, size);
 }

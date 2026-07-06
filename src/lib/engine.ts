@@ -46,7 +46,7 @@ const GRASS_TUFTS: Array<{ x: number; y: number }> = [];
 export function createEngine(
   canvas: HTMLCanvasElement,
   cb: {
-    onScoreChange?: (score: number, level: number, lives: number) => void;
+    onScoreChange?: (score: number, level: number, lives: number, highScore: number) => void;
     onGameOver?: (score: number, level: number) => void;
   } = {},
 ) {
@@ -104,7 +104,7 @@ export function createEngine(
   // ---- Helpers ----
 
   function notifyHUD() {
-    cb.onScoreChange?.(score, level, lives);
+    cb.onScoreChange?.(score, level, lives, highScore);
   }
 
   function initAmbient() {
@@ -178,6 +178,8 @@ export function createEngine(
     frog.targetY = nextY;
     frog.facing = direction;
     frog.hopTimer = frog.hopDuration;
+    frog.startX = frog.x;
+    frog.startY = frog.y;
     frog.squash = 1;
     playSound('move');
     navigator.vibrate?.(8);
@@ -302,20 +304,6 @@ export function createEngine(
       ctx!.arc(frogRef.x + 12, frogRef.y + 12, r, 0, Math.PI * 2);
       ctx!.stroke();
     }
-
-    // 12. HUD text on canvas
-    ctx!.fillStyle = '#f8fafc';
-    ctx!.font = "10px 'Press Start 2P', monospace";
-    ctx!.textAlign = 'left';
-    ctx!.fillText(`SCORE ${score}`, 10, 18);
-    ctx!.textAlign = 'right';
-    ctx!.fillText(`BEST ${highScore}`, CANVAS_WIDTH - 10, 18);
-    // Lives as hearts
-    ctx!.textAlign = 'left';
-    ctx!.fillStyle = lives <= 1 ? '#ef4444' : '#f87171';
-    for (let i = 0; i < lives; i++) {
-      ctx!.fillText('♥', 10 + i * 16, 34);
-    }
   }
 
   // ---- Update ----
@@ -336,8 +324,8 @@ export function createEngine(
     if (frog.hopTimer > 0) {
       const progress = Math.min(1, 1 - frog.hopTimer / frog.hopDuration);
       const eased = 1 - Math.pow(1 - progress, 3);
-      frog.x += (frog.targetX - frog.x) * eased;
-      frog.y += (frog.targetY - frog.y) * eased;
+      frog.x = frog.startX + (frog.targetX - frog.startX) * eased;
+      frog.y = frog.startY + (frog.targetY - frog.startY) * eased;
       frog.hopTimer = Math.max(0, frog.hopTimer - delta);
       frog.squash = Math.max(0, frog.squash - delta / 160);
       if (frog.hopTimer <= 0) {
@@ -445,6 +433,8 @@ export function createEngine(
     frogRef.targetX = newFrog.targetX;
     frogRef.targetY = newFrog.targetY;
     frogRef.hopTimer = 0;
+    frogRef.startX = newFrog.startX;
+    frogRef.startY = newFrog.startY;
     frogRef.facing = 'up';
     frogRef.squash = 0;
 

@@ -28,7 +28,7 @@ function useFontReady() {
 export default function App() {
   const fontReady = useFontReady();
   const [phase, setPhase] = useState('wallet'); // start at wallet gate
-  const [hud, setHud] = useState({ score: 0, level: 1, lives: 3 });
+  const [hud, setHud] = useState({ score: 0, level: 1, lives: 3, highScore: 0 });
   const [finalScore, setFinalScore] = useState(0);
   const [finalLevel, setFinalLevel] = useState(1);
   const [showLB, setShowLB] = useState(false);
@@ -59,8 +59,8 @@ export default function App() {
   }, []);
 
   // Game engine HUD updates
-  const handleScoreChange = useCallback((score: number, level: number, lives: number) => {
-    setHud({ score, level, lives });
+  const handleScoreChange = useCallback((score: number, level: number, lives: number, highScore: number) => {
+    setHud({ score, level, lives, highScore });
   }, []);
 
   // Game over callback
@@ -82,6 +82,12 @@ export default function App() {
       if (e.key === 'p' || e.key === 'P') {
         if (phase === 'playing') setPhase('paused');
         else if (phase === 'paused') setPhase('playing');
+      }
+      // M key to toggle mute during gameplay
+      if (e.key === 'm' || e.key === 'M') {
+        if (phase === 'playing' || phase === 'paused') {
+          setSoundMuted(m => !m);
+        }
       }
     }
     window.addEventListener('keydown', onKey);
@@ -183,6 +189,7 @@ export default function App() {
         score={hud.score}
         level={hud.level}
         lives={hud.lives}
+        highScore={hud.highScore}
         visible={isPlaying}
       />
 

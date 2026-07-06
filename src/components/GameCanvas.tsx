@@ -16,21 +16,21 @@ export default function GameCanvas({
   onGameOver,
 }: {
   playing: boolean;
-  onScoreChange?: (score: number, level: number, lives: number) => void;
+  onScoreChange?: (score: number, level: number, lives: number, highScore: number) => void;
   onGameOver?: (score: number, level: number) => void;
 }) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const engineRef = useRef<ReturnType<typeof createEngine> | null>(null);
-  const [, setHud] = useState({ score: 0, level: 1, lives: 3 });
+  const [, setHud] = useState({ score: 0, level: 1, lives: 3, highScore: 0 });
 
   // Create engine once
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas || engineRef.current) return;
     engineRef.current = createEngine(canvas, {
-      onScoreChange: (score, level, lives) => {
-        setHud({ score, level, lives });
-        onScoreChange?.(score, level, lives);
+      onScoreChange: (score, level, lives, highScore) => {
+        setHud({ score, level, lives, highScore: highScore ?? 0 });
+        onScoreChange?.(score, level, lives, highScore ?? 0);
       },
       onGameOver: (score, level) => {
         onGameOver?.(score, level);
@@ -93,6 +93,7 @@ export default function GameCanvas({
 
   // Prevent page scrolling while playing
   useEffect(() => {
+    if (!playing) return;
     const preventScroll = (e: Event) => e.preventDefault();
     window.addEventListener('touchmove', preventScroll, { passive: false });
     window.addEventListener('wheel', preventScroll, { passive: false });
@@ -100,7 +101,7 @@ export default function GameCanvas({
       window.removeEventListener('touchmove', preventScroll);
       window.removeEventListener('wheel', preventScroll);
     };
-  }, []);
+  }, [playing]);
 
   // Touch control binding helpers
   const bindTouch = useCallback((id: string, onDown: () => void, onUp: () => void) => {
@@ -139,7 +140,7 @@ export default function GameCanvas({
       <canvas ref={canvasRef} id="game" width={CANVAS_WIDTH} height={CANVAS_HEIGHT} />
 
       {/* Touch controls for mobile — D-pad style */}
-      <div className={`touch-ctrl left ${playing && ('ontouchstart' in window) ? '' : 'hidden'}`} id="touchControls">
+      <div className="touch-ctrl left" id="touchControls">
         <div className="tbtn" id="btnUp">▲</div>
         <div className="touch-row">
           <div className="tbtn" id="btnLeft">◀</div>
