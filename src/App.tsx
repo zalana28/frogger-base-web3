@@ -124,17 +124,21 @@ export default function App() {
   }
 
   return (
-    <>
-      {/* Ambient background effects */}
-      <div className="ambient-grid" />
-      <div className="vignette" />
-      <div className="floating-blocks">
-        <div className="float-block cyan" />
-        <div className="float-block blue" />
-        <div className="float-block green" />
-        <div className="float-block purple" />
-        <div className="float-block tiny" />
-      </div>
+    <div className={isPlaying ? 'playing' : ''}>
+      {/* Ambient background effects — hidden during gameplay for performance */}
+      {!isPlaying && (
+        <>
+          <div className="ambient-grid" />
+          <div className="vignette" />
+          <div className="floating-blocks">
+            <div className="float-block cyan" />
+            <div className="float-block blue" />
+            <div className="float-block green" />
+            <div className="float-block purple" />
+            <div className="float-block tiny" />
+          </div>
+        </>
+      )}
 
       {/* CRT overlay effect */}
       {crtEnabled && <div className="crt-overlay" />}
@@ -207,6 +211,6 @@ export default function App() {
 
       {/* Leaderboard — can overlay on top of wallet or over screens */}
       {showLB && <Leaderboard onClose={handleCloseLB} />}
-    </>
+    </div>
   );
 }
