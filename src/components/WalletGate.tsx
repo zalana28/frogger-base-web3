@@ -119,9 +119,9 @@ export default function WalletGate({
     });
   }
 
-  // Shorten address for display
+  // Shorten address for display (onchain name format: ABC1..2D3F, ≤12 chars)
   const shortAddress = address
-    ? `${address.slice(0, 6)}...${address.slice(-4)}`
+    ? `${address.slice(2, 6)}..${address.slice(-4)}`
     : '';
 
   if (isReconnecting) {

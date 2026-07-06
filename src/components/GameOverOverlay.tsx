@@ -62,15 +62,20 @@ export default function GameOverOverlay({
   const txBusy = txStatus === 'pending' || txStatus === 'confirming';
   const canSubmit = isConnected && hasActiveGame && !txBusy;
 
-  // Derive player name from wallet address (0xABC...XYZ format)
-  const playerName = address ? address.slice(0, 6) + '...' + address.slice(-4) : 'Player';
+  // Derive player name from wallet address — must be ≤ 12 chars (contract MAX_NAME_LEN)
+  // Format: "ABC1..2D3F" (no 0x prefix, 4+..+4 = 11 chars) or shorter for small addresses
+  const playerName = address
+    ? address.slice(2, 6) + '..' + address.slice(-4)  // "ABC1..2D3F" = 11 chars, fits ≤12
+    : 'Player';
 
   const handleSubmit = useCallback(() => {
     if (!canSubmit) return;
     setStatus('Submitting score...');
-    // submitScore(string name, uint32 score, uint16 level) — use wallet-derived name
-    send('submitScore', [playerName, BigInt(score), level], {
-      value: submitFee ?? BigInt(0),
+    // Clamp values to contract limits: MAX_SCORE=10000, MAX_LEVEL=9, name ≤12 chars
+    const clampedScore = Math.min(score, 10000);
+    const clampedLevel = Math.min(Math.max(level, 1), 9);
+    send('submitScore', [playerName, BigInt(clampedScore), clampedLevel], {
+      value: (submitFee as bigint) ?? BigInt(0),
     });
   }, [score, level, send, submitFee, canSubmit, playerName]);
 
